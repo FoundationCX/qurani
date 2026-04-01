@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User's profile and progress in the Tazkiya methodology.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique Firebase Auth ID." },
+        "displayName": { "type": "string", "description": "User's name." },
+        "email": { "type": "string", "description": "User's email." },
+        "photoURL": { "type": "string", "description": "User's profile picture URL." },
+        "lastReadAyah": { "type": "string", "description": "ID of the last read Ayah (e.g., '1:1')." },
+        "progress": { "type": "number", "description": "Overall progress percentage." }
+      },
+      "required": ["uid", "email"]
+    },
+    "Reflection": {
+      "title": "Personal Reflection",
+      "description": "A user's personal reflection (Sajoud Fikri) on a specific Ayah.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The user who wrote the reflection." },
+        "ayahId": { "type": "string", "description": "The ID of the Ayah (e.g., '2:255')." },
+        "content": { "type": "string", "description": "The reflection text." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the reflection was created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When the reflection was last updated." }
+      },
+      "required": ["uid", "ayahId", "content", "createdAt"]
+    },
+    "ActionItem": {
+      "title": "Action Board Item",
+      "description": "An actionable commitment derived from a reflection, categorized into 4 quadrants.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The user who owns this action item." },
+        "ayahId": { "type": "string", "description": "The ID of the Ayah this action is linked to." },
+        "quadrant": { 
+          "type": "string", 
+          "enum": ["prohibition", "penalty", "command", "treasure"],
+          "description": "The category of the action."
+        },
+        "content": { "type": "string", "description": "The action description." },
+        "status": { 
+          "type": "string", 
+          "enum": ["pending", "done"],
+          "description": "Current status of the action."
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the action was created." }
+      },
+      "required": ["uid", "ayahId", "quadrant", "content", "status", "createdAt"]
+    },
+    "SnoozedVerse": {
+      "title": "Snoozed Verse",
+      "description": "A verse hidden from the user for a period of time.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The user who snoozed the verse." },
+        "ayahId": { "type": "string", "description": "The ID of the Ayah." },
+        "snoozedUntil": { "type": "string", "format": "date-time", "description": "When the verse will be visible again." }
+      },
+      "required": ["uid", "ayahId", "snoozedUntil"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "User profiles."
+    },
+    "/reflections/{reflectionId}": {
+      "schema": "Reflection",
+      "description": "User reflections on verses."
+    },
+    "/actions/{actionId}": {
+      "schema": "ActionItem",
+      "description": "User action board items."
+    },
+    "/snoozed/{snoozeId}": {
+      "schema": "SnoozedVerse",
+      "description": "Verses snoozed by users."
+    }
+  }
+}

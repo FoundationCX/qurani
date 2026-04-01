@@ -1,0 +1,142 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required)
+    //   - displayName: string (optional)
+    //   - email: string (required)
+    //   - photoURL: string (optional)
+    //   - lastReadAyah: string (optional)
+    //   - progress: number (optional)
+    //
+    // Collection: reflections
+    // Document ID: {reflectionId}
+    // Fields:
+    //   - uid: string (required)
+    //   - ayahId: string (required)
+    //   - content: string (required, max 5000 chars)
+    //   - createdAt: timestamp (required)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: actions
+    // Document ID: {actionId}
+    // Fields:
+    //   - uid: string (required)
+    //   - ayahId: string (required)
+    //   - quadrant: string (required, enum: ['prohibition', 'penalty', 'command', 'treasure'])
+    //   - content: string (required, max 1000 chars)
+    //   - status: string (required, enum: ['pending', 'done'])
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: snoozed
+    // Document ID: {snoozeId}
+    // Fields:
+    //   - uid: string (required)
+    //   - ayahId: string (required)
+    //   - snoozedUntil: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+    
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'email']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() < 100)) &&
+             (!('progress' in data) || (data.progress is number && data.progress >= 0 && data.progress <= 100));
+    }
+
+    function isValidReflection(data) {
+      return hasRequiredFields(['uid', 'ayahId', 'content', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             data.content is string && data.content.size() > 0 && data.content.size() <= 5000 &&
+             data.ayahId is string && data.ayahId.size() < 20 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidAction(data) {
+      return hasRequiredFields(['uid', 'ayahId', 'quadrant', 'content', 'status', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             data.quadrant in ['prohibition', 'penalty', 'command', 'treasure'] &&
+             data.status in ['pending', 'done'] &&
+             data.content is string && data.content.size() > 0 && data.content.size() <= 1000 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidSnooze(data) {
+      return hasRequiredFields(['uid', 'ayahId', 'snoozedUntil']) &&
+             data.uid == request.auth.uid &&
+             data.ayahId is string &&
+             data.snoozedUntil is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data);
+    }
+
+    match /reflections/{reflectionId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidReflection(request.resource.data);
+      allow update: if isDocOwner() && isValidReflection(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /actions/{actionId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidAction(request.resource.data);
+      allow update: if isDocOwner() && isValidAction(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /snoozed/{snoozeId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidSnooze(request.resource.data);
+      allow update: if isDocOwner() && isValidSnooze(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+  }
+}

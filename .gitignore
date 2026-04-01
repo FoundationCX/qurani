@@ -1,0 +1,9 @@
+﻿node_modules/
+*.zip
+.env
+dist/
+build/
+.next/
+*.log
+Thumbs.db
+.DS_Store

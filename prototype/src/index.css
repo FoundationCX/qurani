@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Cairo", ui-sans-serif, system-ui, sans-serif;
+  --font-quran: "Amiri", "Scheherazade New", serif;
+  
+  --color-bg: #0F172A;
+  --color-ink: #F8FAFC;
+  --color-prohibition: #EF4444;
+  --color-penalty: #F59E0B;
+  --color-command: #10B981;
+  --color-treasure: #FACC15;
+}
+
+@layer base {
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+  }
+  
+  .quran-text {
+    @apply font-quran text-right leading-[2.5] tracking-wide;
+    direction: rtl;
+  }
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600&family=Scheherazade+New:wght@400;700&display=swap');
+
